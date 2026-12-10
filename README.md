@@ -3,9 +3,7 @@
 [![Release](https://img.shields.io/github/v/release/artur-faizov/AI-sessions-dashboard)](https://github.com/artur-faizov/AI-sessions-dashboard/releases/latest)
 [![JetBrains Plugin](https://img.shields.io/jetbrains/plugin/v/35961?label=JetBrains%20plugin)](https://plugins.jetbrains.com/plugin/35961-ai-sessions-dashboard)
 
-See where your tokens go: a local, read-only dashboard of **Claude Code** and **Codex**
-sessions (also OpenCode and GitHub Copilot CLI) with every subagent, its context size,
-tokens spent and estimated cost.
+its context size, tokens spent and estimated cost.
 
 ![Sessions tree and the AI calls of the selected session](docs/screenshots/sessions-and-calls.png)
 
@@ -100,6 +98,7 @@ icon for prices, alert sounds and data sources.
 | Codex (CLI, IDE, desktop) | `~/.codex` (`CODEX_HOME`) |
 | OpenCode (1.x and 2.x) | `opencode.db` (auto-detected, or `--db <path>`) |
 | GitHub Copilot CLI | `~/.copilot` (`COPILOT_HOME`) |
+| OpenWorker | `~/.config/coworker/config.toml` (`COWORKER_STATE_DIR`; needs the key from the OS keyring or `COWORKER_MASTER_KEY`) |
 
 Options: `PORT=9000` sets the port, `--provider claude,codex` shows only the named agents.
 

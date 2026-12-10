@@ -11,6 +11,7 @@ import (
 	"github.com/artur-faizov/token-monitor/src/provider/copilot"
 	"github.com/artur-faizov/token-monitor/src/provider/folder"
 	"github.com/artur-faizov/token-monitor/src/provider/opencode"
+	"github.com/artur-faizov/token-monitor/src/provider/openworker"
 )
 
 func main() {
@@ -27,6 +28,7 @@ func main() {
 		claude.New(),
 		copilot.New(),
 		codex.New(),
+		openworker.New(),
 		folder.New(),
 	}
 	os.Exit(dashboard.Run(providers, args))

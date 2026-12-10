@@ -2581,7 +2581,7 @@
         <div class="dbsrcs" id="dbsrcs"></div>
         </div>
     </div></span>
-    <span id="offline" class="offline" hidden></span><button class="rbtn" id="refresh" title="auto-refresh in 5s · click to refresh now"><svg class="ricon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13.7 1.4v3.5h-3.5z" fill="currentColor"/></svg><span id="refnum">5</span></button></div></header>
+    <span id="offline" class="offline" hidden></span><button class="rbtn" id="refresh" title="refresh now"><svg class="ricon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13.7 1.4v3.5h-3.5z" fill="currentColor"/></svg></button></div></header>
 <main>
     <div id="treepane">
         <div class="treehead"><div class="ptitle" id="treetitle"></div></div>
@@ -5360,15 +5360,6 @@ ${esc(p.output)}${p.cut_o ? '\n' + tr('trig.trunc_out') : ''}` : ''}</pre></div>
     });
     document.querySelector('#refresh').addEventListener('click', load);
 
-    let refreshLeft = 5;
-
-    function refreshLabel() {
-        const b = document.querySelector('#refresh');
-        const n = document.querySelector('#refnum');
-        if (n) n.textContent = refreshLeft; else b.textContent = refreshLeft;
-        b.title = tr('refresh.title', {n: refreshLeft});
-    }
-
     function buildLangSwitcher() {
         const el = document.querySelector('#langsw');
         el.title = tr('lang.title');
@@ -5410,6 +5401,7 @@ ${esc(p.output)}${p.cut_o ? '\n' + tr('trig.trunc_out') : ''}` : ''}</pre></div>
         document.querySelector('#chklabel').textContent = tr('filter.favourites');
         document.querySelector('#version').title = tr('version.title');
         document.querySelector('#gearbtn').title = tr('gear.title');
+        document.querySelector('#refresh').title = tr('refresh.title');
         document.querySelector('#gearstats').textContent = tr('gear.stats');
         syncGearStats();
         document.querySelector('#gearcost').textContent = tr('gear.cost');
@@ -5433,7 +5425,6 @@ ${esc(p.output)}${p.cut_o ? '\n' + tr('trig.trunc_out') : ''}` : ''}</pre></div>
         document.querySelector('#brpick').textContent = tr('exp.browse.pick');
         for (const src of Object.values(DBINFO)) renderDbField(src);
         if (document.querySelector('#detailempty')) document.querySelector('#detail').innerHTML = emptyDetailHtml();
-        refreshLabel();
         syncAlertBtns();
         buildSoundPicker();
         buildLangSwitcher();
@@ -5516,11 +5507,6 @@ ${esc(p.output)}${p.cut_o ? '\n' + tr('trig.trunc_out') : ''}` : ''}</pre></div>
         if (curCall >= 0) showCall(curCall);
         if (fmodalKind === 'tree') openTreeFilter();
         else if (fmodalKind === 'call') openCallFilter();
-    }
-
-    function refreshTick() {
-        if (--refreshLeft <= 0) return load();
-        refreshLabel();
     }
 
     // nothing in the URL: open the most recently updated active session, else the most recent one
@@ -5850,8 +5836,6 @@ ${esc(p.output)}${p.cut_o ? '\n' + tr('trig.trunc_out') : ''}` : ''}</pre></div>
     async function load() {
         const sp = document.querySelector('#refresh');
         sp.classList.add('busy');
-        refreshLeft = 5;
-        refreshLabel();
         try {
             const need = beatsNeed();
             let r, j;
@@ -5941,9 +5925,9 @@ ${esc(p.output)}${p.cut_o ? '\n' + tr('trig.trunc_out') : ''}` : ''}</pre></div>
         } catch (e) { return null; }
     }
 
-    const PROV_ICONS = new Set(['claude', 'codex', 'copilot', 'opencode', 'folder']);
+    const PROV_ICONS = new Set(['claude', 'codex', 'copilot', 'opencode', 'openworker', 'folder']);
     const provLabel = n => ({claude: tr('prov.claude'), codex: tr('prov.codex'), copilot: tr('prov.copilot'),
-        opencode: tr('prov.opencode'), folder: tr('prov.folder')})[n] || n;
+        opencode: tr('prov.opencode'), openworker: tr('prov.openworker'), folder: tr('prov.folder')})[n] || n;
 
     // provIcon is the small mark of the provider serving a session (empty when unknown).
     // A CSS background shares one cached decoded image across tree rebuilds;
@@ -6247,7 +6231,13 @@ ${esc(p.output)}${p.cut_o ? '\n' + tr('trig.trunc_out') : ''}` : ''}</pre></div>
     applyLangStatic();
     initDbField();
     load();
-    setInterval(refreshTick, 1000);
+    // Auto-refresh every 5s, scheduled after each load finishes so a slow
+    // request never overlaps the next one; the button stays static.
+    (function autoRefresh() {
+        setTimeout(function tick() {
+            load().finally(() => setTimeout(tick, 5000));
+        }, 5000);
+    })();
 
     // draggable splitter between tree and details
     (() => {

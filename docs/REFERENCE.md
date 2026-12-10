@@ -42,7 +42,7 @@ remembered path goes stale, the dashboard silently falls back to autodetection.
 ### Data sources (Settings)
 
 The bottom of the Settings panel (gear icon) has one row per provider — OpenCode,
-Claude Code, Copilot CLI, Codex, and exported sessions: an on/off checkbox (off leaves
+Claude Code, Copilot CLI, Codex, OpenWorker, and exported sessions: an on/off checkbox (off leaves
 the provider out of the tree), its icon and name, the data path in use (the
 autodetected default dimmed, marked *default*), whether its data was found and how many
 sessions it shows, and *edit* / *Browse…* / *reset* (back to the autodetected path) to
@@ -261,7 +261,7 @@ provider-specific is a capability on the interface, e.g. `PathSwitchable()` deci
 whether a provider's data path can be changed from the Settings row.
 
 The dashboard shows **every provider at once**: sessions of all providers whose data
-is present on the machine (OpenCode, Claude Code, Copilot CLI, Codex, folder — the order
+is present on the machine (OpenCode, Claude Code, Copilot CLI, Codex, OpenWorker, folder — the order
 in `main.go`) are merged into one tree, grouped by project directory as usual; a
 provider whose data is missing is simply left out. There is no provider switcher.
 
@@ -409,6 +409,31 @@ The file grows by roughly 8 KB per model call and is never rotated by Copilot. T
 rotate it, move it to another `*.jsonl` name inside `~/.copilot/otel/` (it keeps
 counting) or delete old files (their sessions fall back to the sources above).
 Invalid, partial, or metric lines are skipped.
+
+### OpenWorker provider
+
+The OpenWorker (2GIS coworker) provider reads the desktop app's state directory
+`COWORKER_STATE_DIR` (default `~/.config/2gis-coworker`; can be changed in Settings →
+data sources), read-only:
+
+```sh
+ai-sessions-dashboard --provider openworker   # OpenWorker sessions only
+COWORKER_STATE_DIR=/path/to/2gis-coworker ./dist/dashboard-lin-x64
+```
+
+- sessions come from `coworker.db` (`sessions` table); their messages from
+  `conversations/<id>.jsonl`; the provider is shown only when `coworker.db` exists
+- each assistant message carries a normalized `usage` (`input`, `output`,
+  `cache_read`, `cache_write`), so every call gets input, cache, output and context
+  size (`input + cache_read + cache_write`); the node gets their sums and `maxctx`
+- tool results become `segs`; an ask tool becomes a human-wait span
+- archived sessions are hidden
+
+OpenWorker encrypts titles and conversation files with AES-256-GCM. The master key
+lives in the OS keyring (`2gis-coworker-secret-store:<key id>`); on a desktop login the
+dashboard reads it with `secret-tool`. Set `COWORKER_MASTER_KEY` (base64 of the
+32-byte key) to run without the keyring, e.g. over SSH or in a headless session.
+Without a key the sessions still appear but have no messages, tokens or titles.
 
 To add a provider:
 
